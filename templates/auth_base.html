@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#003b7a">
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/kalinga-logo.png') }}">
+  <title>{% block title %}{% endblock %} | KALINGA</title>
+  <script>document.documentElement.classList.add('js');</script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</head>
+<body class="plain {% block body_class %}{% endblock %}">
+<a class="skip-link" href="#main">Skip to main content</a>
+<main id="main" class="auth-wrap {% block auth_wrap_class %}{% endblock %}">{% block content %}{% endblock %}</main>
+</body>
+</html>

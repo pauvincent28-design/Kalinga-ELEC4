@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Delete {{ what }}{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ back }}">{{ ui.icon('arrow-left', 18) }}Back</a>
+<div class="page-header"><div>
+  <h1>Delete this {{ what }}?</h1>
+  <p class="lede">{{ summary }}</p>
+</div></div>
+{{ ui.error_summary(errors, {}) }}
+<form class="card form" method="post">
+  {{ ui.csrf() }}
+  <div class="alert alert-error">{{ ui.icon('circle-alert') }}<p>This cannot be undone. The deletion is saved in the audit log.</p></div>
+  <div class="form-actions">
+    <button class="btn btn-danger" type="submit">{{ ui.icon('trash') }}Delete {{ what }}</button>
+    <a class="btn btn-secondary" href="{{ back }}">Keep it</a>
+  </div>
+</form>
+{% endblock %}

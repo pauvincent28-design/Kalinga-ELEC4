@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}{{ s.period_label }} in {{ s.barangay_name }}{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('payouts.index') }}">{{ ui.icon('arrow-left', 18) }}Payout schedules</a>
+<div class="page-header">
+  <div>
+    <h1>{{ s.period_label }}</h1>
+    <p class="lede">{{ s.barangay_name }}. Payout date {{ s.payout_date|fdate }}.</p>
+    <p class="badges">{{ ui.schedule_badge(s.status) }}</p>
+  </div>
+  <div class="actions">
+    <a class="btn btn-secondary" href="{{ url_for('reports.payout', schedule_id=s.id) }}">{{ ui.icon('printer') }}Printable report</a>
+    {% if current_user.is_admin %}<a class="btn btn-secondary" href="{{ url_for('payouts.edit', schedule_id=s.id) }}">{{ ui.icon('pencil') }}Edit</a>
+    <a class="btn btn-secondary" href="{{ url_for('payouts.delete', schedule_id=s.id) }}">{{ ui.icon('trash') }}Delete</a>{% endif %}
+  </div>
+</div>
+
+<section class="card" aria-labelledby="h-sum">
+  <h2 id="h-sum">Progress</h2>
+  <p class="claim-rate"><strong>{{ s.progress_pct }}%</strong> of {{ s.expected_count }} expected pensions settled</p>
+  {{ ui.meter(s.progress_pct, s.progress_pct ~ ' percent settled') }}
+  <dl class="summary">
+    <div class="summary-item"><dt>Amount each</dt><dd>{{ s.amount_centavos|peso }}</dd><dd class="sub">{{ s.monthly_rate_centavos|peso }} x {{ s.months_label }}</dd></div>
+    <div class="summary-item"><dt>Claimed</dt><dd>{{ s.claimed_count }}</dd><dd class="sub">{{ s.claimed_centavos|peso }}</dd></div>
+    {% if s.carried_count %}<div class="summary-item"><dt>Paid later</dt><dd>{{ s.carried_count }}</dd><dd class="sub">{{ s.carried_centavos|peso }} with a later payout</dd></div>{% endif %}
+    <div class="summary-item"><dt>Not yet claimed</dt><dd>{{ s.unclaimed_count }}</dd><dd class="sub">{{ s.outstanding_centavos|peso }} outstanding</dd></div>
+  </dl>
+  {% if current_user.is_admin %}
+  <div class="inline-forms status-actions">
+    {% set next_steps = {
+      'Scheduled': [('Ongoing', 'Start payout', 'play', 'btn-primary'), ('Cancelled', 'Cancel schedule', 'circle-x', 'btn-secondary')],
+      'Ongoing': [('Completed', 'Mark as completed', 'circle-check', 'btn-primary'), ('Cancelled', 'Cancel schedule', 'circle-x', 'btn-secondary')],
+      'Completed': [('Ongoing', 'Reopen payout', 'rotate', 'btn-secondary')],
+      'Cancelled': [('Scheduled', 'Restore schedule', 'rotate', 'btn-secondary')]} %}
+    {% for new_status, label, icon_name, style in next_steps[s.status] %}
+    <form method="post" action="{{ url_for('payouts.set_status', schedule_id=s.id) }}">
+      {{ ui.csrf() }}<input type="hidden" name="status" value="{{ new_status }}">
+      <button class="btn {{ style }}" type="submit">{{ ui.icon(icon_name) }}{{ label }}</button>
+    </form>
+    {% endfor %}
+  </div>
+  <p class="help">When a payout is marked completed, anyone who did not claim it is paid together with their next claim, and the amount shows as carried over.</p>
+  {% endif %}
+</section>
+
+{% if not s.accepts_claims and current_user.is_admin %}
+<div class="alert alert-info">{{ ui.icon('info') }}<p>This schedule is {{ s.status|lower }}, so new claims cannot be recorded. {% if s.status == 'Completed' %}Reopen the payout to add a late claim.{% elif s.status == 'Cancelled' %}Restore the schedule to record claims.{% endif %}</p></div>
+{% endif %}
+
+<section class="card flush" aria-labelledby="h-roster">
+  <div class="pad roster-head">
+    <h2 id="h-roster">Beneficiaries</h2>
+    <nav class="tabs" aria-label="Filter by claim status">
+      <a href="{{ url_for('payouts.detail', schedule_id=s.id, q=q or None) }}" {% if view == 'all' %}aria-current="page"{% endif %}>All</a>
+      <a href="{{ url_for('payouts.detail', schedule_id=s.id, view='unclaimed', q=q or None) }}" {% if view == 'unclaimed' %}aria-current="page"{% endif %}>Not yet claimed</a>
+      <a href="{{ url_for('payouts.detail', schedule_id=s.id, view='claimed', q=q or None) }}" {% if view == 'claimed' %}aria-current="page"{% endif %}>Claimed</a>
+    </nav>
+  </div>
+  <form class="pad inline-search" method="get" role="search">
+    {% if view != 'all' %}<input type="hidden" name="view" value="{{ view }}">{% endif %}
+    <div class="field grow">
+      <label for="f-q">Search this list</label>
+      <input class="input" id="f-q" type="search" name="q" value="{{ q }}" placeholder="Name or beneficiary number">
+    </div>
+    <button class="btn btn-secondary" type="submit">{{ ui.icon('search') }}Search</button>
+  </form>
+  {% if roster %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr>
+        <th scope="col">Number</th><th scope="col">Name</th><th scope="col" class="num">Amount</th>
+        <th scope="col">Claim</th><th scope="col">Details</th><th scope="col"><span class="sr-only">Actions</span></th>
+      </tr></thead>
+      <tbody>
+      {% for b in roster %}
+      <tr>
+        <td class="mono">{{ b.beneficiary_no }}</td>
+        <td><a href="{{ url_for('beneficiaries.detail', beneficiary_id=b.id) }}">{{ b.full_name }}</a>
+          {% if (b.claim_id or b.carried_id) and not b.is_payable and not b.is_deceased %}<br><span class="help">Status changed after this claim.</span>{% endif %}</td>
+        <td class="num">
+          {% if b.claim_id %}{{ b.claimed_centavos|peso }}
+          {% elif b.carried_id %}{{ s.amount_centavos|peso }}
+          {% else %}{{ (s.amount_centavos + b.arrears_centavos)|peso }}{% if b.arrears_centavos %}<br><span class="help">includes {{ b.arrears_centavos|peso }} carried over</span>{% endif %}{% endif %}
+        </td>
+        <td>
+          {% if b.claim_id %}{{ ui.badge('success', 'Claimed', 'circle-check') }}
+          {% elif b.carried_id %}{{ ui.badge('info', 'Paid later', 'circle-check') }}
+          {% elif b.is_deceased %}{{ ui.badge('muted', 'Deceased', 'circle-x') }}
+          {% else %}{{ ui.badge('warn', 'Not yet claimed', 'clock') }}{% endif %}
+        </td>
+        <td>
+          {% if b.claim_id %}{{ b.claim_date|fdate }}<br><span class="help">{{ CLAIMANT_LABELS[b.claimed_by] }}{% if b.representative_name %}: {{ b.representative_name }}{% endif %}. Recorded by {{ b.recorded_by_name }}.</span>
+          {% elif b.carried_id %}{{ b.carried_on|fdate }}<br><span class="help">Paid with a later claim.</span>
+          {% elif b.is_deceased %}<span class="help">Next of kin may claim.</span>
+          {% else %}<span class="muted">None</span>{% endif %}
+        </td>
+        <td class="row-actions">
+          {% if current_user.is_admin %}
+            {% if b.claim_id %}
+            <a class="btn btn-secondary" href="{{ url_for('payouts.void', claim_id=b.claim_id) }}">{{ ui.icon('trash', 18) }}Remove claim<span class="sr-only"> for {{ b.full_name }}</span></a>
+            {% elif not b.carried_id and s.accepts_claims %}
+            <a class="btn btn-primary" href="{{ url_for('payouts.claim', schedule_id=s.id, beneficiary_id=b.id, next=request.full_path.rstrip('?')) }}">{{ ui.icon('banknote', 18) }}{{ 'Record kin claim' if b.is_deceased else 'Record claim' }}<span class="sr-only"> for {{ b.full_name }}</span></a>
+            {% endif %}
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  {% call ui.empty_state('users', 'No beneficiaries to show') %}{% if q or view != 'all' %}Change the search or the tab above.{% else %}No eligible, active beneficiaries are registered in this barangay yet.{% endif %}{% endcall %}
+  {% endif %}
+</section>
+{% endblock %}

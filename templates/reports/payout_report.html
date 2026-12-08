@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Payout report, {{ s.period_label }}{% endblock %}
+{% block content %}
+<a class="back-link no-print" href="{{ url_for('reports.index') }}">{{ ui.icon('arrow-left', 18) }}Reports</a>
+<div class="page-header">
+  <div>
+    <h1>Payout report</h1>
+    <p class="lede">{{ s.period_label }}, {{ s.barangay_name }}. Payout date {{ s.payout_date|fdate }}. Amount each {{ s.amount_centavos|peso }} ({{ s.monthly_rate_centavos|peso }} x {{ s.months_label }}).</p>
+    <p class="print-only">Status: {{ s.status }}. Printed {{ printed_on|fdate }} by {{ printed_by.full_name }}.</p>
+  </div>
+  <div class="actions"><button class="btn btn-primary" type="button" data-print>{{ ui.icon('printer') }}Print report</button></div>
+</div>
+
+<section class="card" aria-labelledby="h-s">
+  <h2 id="h-s">Summary</h2>
+  <dl class="summary">
+    <div class="summary-item"><dt>Expected</dt><dd>{{ s.expected_count }}</dd></div>
+    <div class="summary-item"><dt>Claimed</dt><dd>{{ s.claimed_count }}</dd><dd class="sub">{{ s.claimed_centavos|peso }}</dd></div>
+    {% if s.carried_count %}<div class="summary-item"><dt>Paid later</dt><dd>{{ s.carried_count }}</dd><dd class="sub">{{ s.carried_centavos|peso }}</dd></div>{% endif %}
+    <div class="summary-item"><dt>Not yet claimed</dt><dd>{{ s.unclaimed_count }}</dd><dd class="sub">{{ s.outstanding_centavos|peso }}</dd></div>
+    <div class="summary-item"><dt>Settled rate</dt><dd>{{ s.progress_pct }}%</dd></div>
+  </dl>
+</section>
+
+<section class="card flush" aria-labelledby="h-unc">
+  <h2 id="h-unc" class="pad">Not yet claimed ({{ unclaimed|length }})</h2>
+  {% if unclaimed %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th scope="col">Number</th><th scope="col">Name</th><th scope="col">Address</th><th scope="col" class="num">Amount due</th><th scope="col" class="sign-col">Signature</th></tr></thead>
+    <tbody>
+    {% for b in unclaimed %}<tr><td class="mono">{{ b.beneficiary_no }}</td><td>{{ b.full_name }}{% if b.is_deceased %}<br><span class="help">Deceased. Next of kin may claim.</span>{% endif %}</td><td>{{ b.address }}</td><td class="num">{{ (s.amount_centavos + b.arrears_centavos)|peso }}{% if b.arrears_centavos %}<br><span class="help">includes {{ b.arrears_centavos|peso }} carried over</span>{% endif %}</td><td class="sign-col"></td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}<p class="pad">Every expected pension has been claimed.</p>{% endif %}
+</section>
+
+{% if carried %}
+<section class="card flush" aria-labelledby="h-car">
+  <h2 id="h-car" class="pad">Paid later with another payout ({{ carried|length }})</h2>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th scope="col">Number</th><th scope="col">Name</th><th scope="col">Paid on</th><th scope="col" class="num">Amount</th></tr></thead>
+    <tbody>
+    {% for b in carried %}<tr><td class="mono">{{ b.beneficiary_no }}</td><td>{{ b.full_name }}</td><td>{{ b.carried_on|fdate }}</td><td class="num">{{ s.amount_centavos|peso }}</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endif %}
+
+<section class="card flush" aria-labelledby="h-cl">
+  <h2 id="h-cl" class="pad">Claimed ({{ claimed|length }})</h2>
+  {% if claimed %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th scope="col">Number</th><th scope="col">Name</th><th scope="col">Claim date</th><th scope="col" class="num">Amount</th><th scope="col">Claimed by</th><th scope="col">Recorded by</th></tr></thead>
+    <tbody>
+    {% for b in claimed %}<tr><td class="mono">{{ b.beneficiary_no }}</td><td>{{ b.full_name }}</td><td>{{ b.claim_date|fdate }}</td><td class="num">{{ b.claimed_centavos|peso }}</td><td>{{ CLAIMANT_LABELS[b.claimed_by] }}{% if b.representative_name %}<br><span class="help">{{ b.representative_name }}, {{ b.representative_relationship }}</span>{% endif %}</td><td>{{ b.recorded_by_name }}</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}<p class="pad">No claims have been recorded yet.</p>{% endif %}
+</section>
+{% endblock %}

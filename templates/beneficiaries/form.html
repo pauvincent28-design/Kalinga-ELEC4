@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}{{ 'Edit beneficiary' if editing else 'Register beneficiary' }}{% endblock %}
+{% block content %}
+{% set labels = {'beneficiary_no': 'Beneficiary number', 'first_name': 'First name', 'last_name': 'Last name', 'middle_name': 'Middle name', 'birth_date': 'Birth date', 'address': 'Home address', 'barangay_id': 'Barangay', 'contact_number': 'Contact number', 'validated_on': 'Validation date', 'removal_reason': 'Reason', 'removal_date': 'Date of removal'} %}
+<a class="back-link" href="{{ url_for('beneficiaries.detail', beneficiary_id=b.id) if editing else url_for('beneficiaries.index') }}">{{ ui.icon('arrow-left', 18) }}{{ 'Back to record' if editing else 'Beneficiaries' }}</a>
+<div class="page-header"><div>
+  <h1>{{ 'Edit beneficiary' if editing else 'Register beneficiary' }}</h1>
+  <p class="lede">Use the details on the office's records. Eligibility is worked out from the checklist below.</p>
+</div></div>
+
+{{ ui.error_summary(errors, labels) }}
+<form class="card form" method="post" novalidate>
+  {{ ui.csrf() }}
+  <fieldset>
+    <legend>Identity</legend>
+    <div class="form-grid">
+      {{ ui.field('Beneficiary number', 'beneficiary_no', form.get('beneficiary_no'), errors.get('beneficiary_no'), required=True, help='Must be unique. A suggested number is filled in.', maxlength=20) }}
+      {{ ui.field('Birth date', 'birth_date', form.get('birth_date'), errors.get('birth_date'), type='date', required=True, autocomplete='bday') }}
+      {{ ui.field('First name', 'first_name', form.get('first_name'), errors.get('first_name'), required=True, maxlength=60) }}
+      {{ ui.field('Middle name', 'middle_name', form.get('middle_name'), errors.get('middle_name'), maxlength=60) }}
+      {{ ui.field('Last name', 'last_name', form.get('last_name'), errors.get('last_name'), required=True, maxlength=60) }}
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>Address and contact</legend>
+    <div class="form-grid">
+      {{ ui.select_field('Barangay', 'barangay_id', barangays|map(attribute='id')|zip(barangays|map(attribute='name'))|list, form.get('barangay_id'), errors.get('barangay_id'), required=True, blank='Choose a barangay') }}
+      {{ ui.field('Contact number', 'contact_number', form.get('contact_number'), errors.get('contact_number'), type='tel', inputmode='tel', autocomplete='tel', maxlength=20) }}
+      <div class="span-2">{{ ui.field('Home address', 'address', form.get('address'), errors.get('address'), required=True, autocomplete='street-address', maxlength=200, help='Street, purok or sitio.') }}</div>
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>Eligibility checklist</legend>
+    <p class="help">Staff confirm these during validation or a home visit. The beneficiary is marked eligible automatically only when the age is 60 or older, all three boxes are ticked, and a validation date is entered.</p>
+    <div class="check-list">
+      {{ ui.checkbox('Indigent', 'is_indigent', form.get('is_indigent') == '1') }}
+      {{ ui.checkbox('Frail, sickly or with a disability', 'is_frail', form.get('is_frail') == '1') }}
+      {{ ui.checkbox('Has no pension or permanent source of income', 'has_no_pension', form.get('has_no_pension') == '1') }}
+    </div>
+    <div class="form-grid">
+      {{ ui.field('Validation date', 'validated_on', form.get('validated_on'), errors.get('validated_on'), type='date', help='The date staff validated the information, for example during a home visit.') }}
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>Record status</legend>
+    <div class="form-grid">
+      {{ ui.select_field('Record status', 'is_active', [('1', 'Active'), ('0', 'Inactive')], form.get('is_active', '1'), required=True, help='Mark a record inactive instead of deleting it.') }}
+      {{ ui.select_field('Reason for inactive record', 'removal_reason', removal_reasons|zip(removal_reasons)|list, form.get('removal_reason', ''), errors.get('removal_reason'), blank='Not inactive', help='Required when the record is inactive. Next of kin can claim only when the reason is Deceased.') }}
+      {{ ui.field('Date of removal', 'removal_date', form.get('removal_date'), errors.get('removal_date'), type='date', help='Use the date of death if the beneficiary died. Required when inactive.') }}
+    </div>
+  </fieldset>
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">{{ 'Save changes' if editing else 'Register beneficiary' }}</button>
+    <a class="btn btn-secondary" href="{{ url_for('beneficiaries.detail', beneficiary_id=b.id) if editing else url_for('beneficiaries.index') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

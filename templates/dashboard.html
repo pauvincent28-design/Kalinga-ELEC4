@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+{% set b = stats.beneficiaries %}
+{% set c = stats.claims %}
+<div class="page-header">
+  <div>
+    <h1>Dashboard</h1>
+    <p class="lede">{% if current_user.is_admin %}All barangays{% else %}{{ current_user.barangay_name }}{% endif %}. Figures update as records change.</p>
+  </div>
+  {% if current_user.is_admin %}
+  <div class="actions">
+    <a class="btn btn-primary" href="{{ url_for('beneficiaries.new') }}">{{ ui.icon('plus') }}Register beneficiary</a>
+  </div>
+  {% endif %}
+</div>
+
+<section class="card" aria-labelledby="h-people">
+  <h2 id="h-people">Beneficiaries</h2>
+  <dl class="summary">
+    <div class="summary-item"><dt>Registered</dt><dd>{{ b.total }}</dd></div>
+    <div class="summary-item"><dt>Eligible</dt><dd>{{ b.eligible }}</dd></div>
+    <div class="summary-item"><dt>Ineligible</dt><dd>{{ b.ineligible }}</dd></div>
+    <div class="summary-item"><dt>Inactive records</dt><dd>{{ b.inactive }}</dd></div>
+  </dl>
+</section>
+
+<section class="card" aria-labelledby="h-claims">
+  <div class="card-header">
+    <h2 id="h-claims">Pension claims</h2>
+    <a class="btn btn-secondary" href="{{ url_for('reports.index') }}">{{ ui.icon('file-text') }}Open reports</a>
+  </div>
+  {% if c.schedules %}
+  <div class="claim-overview">
+    <p class="claim-rate"><strong>{{ c.rate }}%</strong> of expected pensions settled across {{ c.schedules }} schedule{{ '' if c.schedules == 1 else 's' }}</p>
+    {{ ui.meter(c.rate, c.rate ~ ' percent of expected pensions settled') }}
+  </div>
+  <dl class="summary claim-summary">
+    <div class="summary-item"><dt>Claimed</dt><dd>{{ c.claimed_count }}</dd><dd class="sub">{{ c.claimed_centavos|peso }}</dd></div>
+    {% if c.carried_count %}<div class="summary-item"><dt>Paid later</dt><dd>{{ c.carried_count }}</dd><dd class="sub">{{ c.carried_centavos|peso }} carried over</dd></div>{% endif %}
+    <div class="summary-item"><dt>Not yet claimed</dt><dd>{{ c.unclaimed_count }}</dd><dd class="sub">{{ c.outstanding_centavos|peso }} outstanding</dd></div>
+  </dl>
+  {% else %}
+  {% call ui.empty_state('banknote', 'No payout schedules yet') %}Claims appear here once a payout schedule exists.{% endcall %}
+  {% endif %}
+</section>
+
+<section class="card" aria-labelledby="h-open">
+  <div class="card-header">
+    <h2 id="h-open">Open payout schedules</h2>
+    <a class="btn btn-secondary" href="{{ url_for('payouts.index') }}">{{ ui.icon('calendar') }}All schedules</a>
+  </div>
+  {% if schedules %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th scope="col">Period</th><th scope="col">Barangay</th><th scope="col">Payout date</th><th scope="col">Status</th><th scope="col">Claimed</th></tr></thead>
+      <tbody>
+      {% for s in schedules %}
+      <tr>
+        <td><a href="{{ url_for('payouts.detail', schedule_id=s.id) }}">{{ s.period_label }}</a></td>
+        <td>{{ s.barangay_name }}</td>
+        <td>{{ s.payout_date|fdate }}</td>
+        <td>{{ ui.schedule_badge(s.status) }}</td>
+        <td class="progress-cell">{{ s.claimed_count }} of {{ s.expected_count }}{{ ui.meter(s.progress_pct, s.progress_pct ~ ' percent claimed') }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  {% call ui.empty_state('calendar', 'No open schedules') %}Scheduled and ongoing payouts are listed here.{% endcall %}
+  {% endif %}
+</section>
+{% endblock %}

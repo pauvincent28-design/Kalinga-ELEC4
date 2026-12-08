@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}{{ b.full_name }}{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('beneficiaries.index') }}">{{ ui.icon('arrow-left', 18) }}Beneficiaries</a>
+<div class="page-header">
+  <div>
+    <h1>{{ b.first_name }} {{ b.last_name }}</h1>
+    <p class="lede"><span class="mono">{{ b.beneficiary_no }}</span> in {{ b.barangay_name }}</p>
+    <p class="badges">{{ ui.eligibility_badge(b.is_eligible) }}{{ ui.active_badge(b.is_active) }}</p>
+  </div>
+  {% if current_user.is_admin %}
+  <div class="actions"><a class="btn btn-secondary" href="{{ url_for('beneficiaries.edit', beneficiary_id=b.id) }}">{{ ui.icon('pencil') }}Edit record</a></div>
+  {% endif %}
+</div>
+
+<section class="card" aria-labelledby="h-info">
+  <h2 id="h-info">Details</h2>
+  <dl class="details">
+    <div><dt>Full name</dt><dd>{{ b.full_name }}</dd></div>
+    <div><dt>Birth date</dt><dd>{{ b.birth_date|fdate }} (age {{ b.age }})</dd></div>
+    <div><dt>Barangay</dt><dd>{{ b.barangay_name }}</dd></div>
+    <div><dt>Address</dt><dd>{{ b.address }}</dd></div>
+    <div><dt>Contact number</dt><dd>{{ b.contact_number or 'Not provided' }}</dd></div>
+    {% if not b.is_active %}
+    <div><dt>Reason inactive</dt><dd>{{ b.removal_reason }}, {{ b.removal_date|fdate }}</dd></div>
+    {% endif %}
+    <div><dt>Last updated</dt><dd>{{ b.updated_at|fdatetime }}</dd></div>
+  </dl>
+</section>
+
+<section class="card" aria-labelledby="h-elig">
+  <h2 id="h-elig">Eligibility checklist</h2>
+  <ul class="checklist">
+    {% set items = [
+      (b.age is not none and b.age >= min_age, 'Age ' ~ min_age ~ ' or older, from the birth date'),
+      (b.is_indigent, 'Indigent'),
+      (b.is_frail, 'Frail, sickly or with a disability'),
+      (b.has_no_pension, 'No pension or permanent source of income'),
+      (b.validated_on, ('Validated on ' ~ (b.validated_on|fdate)) if b.validated_on else 'Validation date not recorded')] %}
+    {% for ok, text in items %}
+    <li class="{{ 'ok' if ok else 'missing' }}">{{ ui.icon('circle-check' if ok else 'circle-x') }}<span>{{ text }}<span class="sr-only">{{ '. Met.' if ok else '. Not met.' }}</span></span></li>
+    {% endfor %}
+  </ul>
+  <p class="help">Eligible only when every item is met. {% if current_user.is_admin %}Update the checklist when staff finish a validation. To set a record inactive, edit it and give a reason.{% endif %}</p>
+  {% if current_user.is_admin %}
+  <div class="inline-forms">
+    <a class="btn btn-secondary" href="{{ url_for('beneficiaries.edit', beneficiary_id=b.id) }}">{{ ui.icon('pencil') }}Update checklist</a>
+    <a class="btn btn-secondary" href="{{ url_for('beneficiaries.delete', beneficiary_id=b.id) }}">{{ ui.icon('trash') }}Delete record</a>
+    {% if not b.is_active %}
+    <form method="post" action="{{ url_for('beneficiaries.reactivate', beneficiary_id=b.id) }}">
+      {{ ui.csrf() }}
+      <button class="btn btn-secondary" type="submit">{{ ui.icon('user-check') }}Set record as active again</button>
+    </form>
+    {% endif %}
+  </div>
+  {% endif %}
+</section>
+
+<section class="card flush" aria-labelledby="h-claims">
+  <h2 id="h-claims" class="pad">Claim history</h2>
+  {% if claims %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th scope="col">Payout period</th><th scope="col">Claim date</th><th scope="col" class="num">Amount</th><th scope="col">Claimed by</th><th scope="col">Recorded by</th></tr></thead>
+      <tbody>
+      {% for c in claims %}
+      <tr><td><a href="{{ url_for('payouts.detail', schedule_id=c.payout_schedule_id) }}">{{ c.period_label }}</a></td><td>{{ c.claim_date|fdate }}</td><td class="num">{{ c.amount_centavos|peso }}{% if c.carried_centavos %}<br><span class="help">plus {{ c.carried_centavos|peso }} carried over</span>{% endif %}</td><td>{{ CLAIMANT_LABELS[c.claimed_by] }}{% if c.representative_name %}<br><span class="help">{{ c.representative_name }}, {{ c.representative_relationship }}</span>{% endif %}</td><td>{{ c.recorded_by_name }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  {% call ui.empty_state('banknote', 'No claims recorded') %}Claims appear here after staff confirm a payout.{% endcall %}
+  {% endif %}
+</section>
+{% endblock %}

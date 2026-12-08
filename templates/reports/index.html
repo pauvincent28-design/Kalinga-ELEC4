@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<div class="page-header"><div>
+  <h1>Payout reports</h1>
+  <p class="lede">Claimed and unclaimed pensions by barangay and payout period. Cancelled schedules are left out unless you filter for them.</p>
+</div></div>
+
+<form class="card filters" method="get" aria-label="Filter reports">
+  {% if barangays %}
+  {{ ui.select_field('Barangay', 'barangay', barangays|map(attribute='id')|zip(barangays|map(attribute='name'))|list, barangay_id or '', blank='All barangays', required=True) }}
+  {% endif %}
+  {{ ui.select_field('Status', 'status', statuses|zip(statuses)|list, status, blank='All except cancelled', required=True) }}
+  <div class="filter-actions">
+    <button class="btn btn-primary" type="submit">{{ ui.icon('search') }}Apply filters</button>
+    {% if status or (barangays and barangay_id) %}<a class="btn btn-secondary" href="{{ url_for('reports.index') }}">Clear</a>{% endif %}
+  </div>
+</form>
+
+{% if schedules %}
+<section class="card" aria-labelledby="h-tot">
+  <h2 id="h-tot">Overall</h2>
+  <dl class="summary">
+    <div class="summary-item"><dt>Expected pensions</dt><dd>{{ totals.expected }}</dd></div>
+    <div class="summary-item"><dt>Claimed</dt><dd>{{ totals.claimed_count }}</dd><dd class="sub">{{ totals.claimed_centavos|peso }}</dd></div>
+    {% if totals.carried_count %}<div class="summary-item"><dt>Paid later</dt><dd>{{ totals.carried_count }}</dd><dd class="sub">{{ totals.carried_centavos|peso }}</dd></div>{% endif %}
+    <div class="summary-item"><dt>Not yet claimed</dt><dd>{{ totals.unclaimed_count }}</dd><dd class="sub">{{ totals.outstanding_centavos|peso }}</dd></div>
+    <div class="summary-item"><dt>Settled rate</dt><dd>{{ totals.rate }}%</dd></div>
+  </dl>
+</section>
+
+{% if current_user.is_admin %}
+<section class="card flush" aria-labelledby="h-brgy">
+  <h2 id="h-brgy" class="pad">By barangay</h2>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th scope="col">Barangay</th><th scope="col" class="num">Schedules</th><th scope="col" class="num">Claimed</th><th scope="col" class="num">Paid later</th><th scope="col" class="num">Not yet claimed</th><th scope="col" class="num">Outstanding</th><th scope="col" class="num">Settled rate</th></tr></thead>
+    <tbody>
+    {% for row in by_barangay %}
+    <tr><td>{{ row.barangay }}</td><td class="num">{{ row.schedules }}</td><td class="num">{{ row.claimed_count }}</td><td class="num">{{ row.carried_count }}</td><td class="num">{{ row.unclaimed_count }}</td><td class="num">{{ row.outstanding_centavos|peso }}</td><td class="num">{{ row.rate }}%</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endif %}
+
+<section class="card flush" aria-labelledby="h-per">
+  <h2 id="h-per" class="pad">By payout period</h2>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th scope="col">Period</th><th scope="col">Barangay</th><th scope="col">Status</th><th scope="col" class="num">Claimed</th><th scope="col" class="num">Paid later</th><th scope="col" class="num">Not yet claimed</th><th scope="col" class="num">Outstanding</th><th scope="col"><span class="sr-only">Report</span></th></tr></thead>
+    <tbody>
+    {% for s in schedules %}
+    <tr>
+      <td><a href="{{ url_for('payouts.detail', schedule_id=s.id) }}">{{ s.period_label }}</a></td>
+      <td>{{ s.barangay_name }}</td><td>{{ ui.schedule_badge(s.status) }}</td>
+      <td class="num">{{ s.claimed_count }}</td><td class="num">{{ s.carried_count }}</td><td class="num">{{ s.unclaimed_count }}</td><td class="num">{{ s.outstanding_centavos|peso }}</td>
+      <td class="row-actions"><a class="btn btn-secondary" href="{{ url_for('reports.payout', schedule_id=s.id) }}">{{ ui.icon('printer', 18) }}Print<span class="sr-only"> report for {{ s.period_label }}, {{ s.barangay_name }}</span></a></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% else %}
+<section class="card">{% call ui.empty_state('file-text', 'No schedules to report') %}Reports appear here after a payout schedule is created.{% endcall %}</section>
+{% endif %}
+{% endblock %}

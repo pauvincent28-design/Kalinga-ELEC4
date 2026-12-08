@@ -1,0 +1,61 @@
+{% extends "auth_base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Check your payout status{% endblock %}
+{% block content %}
+<div class="auth-card wide">
+  <div class="auth-head"><span class="brand-mark">{{ ui.icon('search', 26) }}</span>
+    <div><h1>Check your payout status</h1><p>Senior citizens, no account needed</p></div></div>
+  <div class="auth-body">
+  <p class="lede">Enter your beneficiary number and birth date. You can find the number on your senior citizen record or ask your barangay office.</p>
+  {% if error %}
+  <div class="alert alert-error" role="alert">{{ ui.icon('circle-alert') }}<p>{{ error }}</p></div>
+  {% endif %}
+  <form method="post" novalidate>
+    {{ ui.csrf() }}
+    {{ ui.field('Beneficiary number', 'beneficiary_no', number, required=True, autofocus=not result, maxlength=20, help='For example SC-2026-0001') }}
+    {{ ui.field('Birth date', 'birth_date', birth, type='date', required=True, autocomplete='bday') }}
+    <button class="btn btn-primary btn-block" type="submit">{{ ui.icon('search') }}Check status</button>
+  </form>
+
+  {% if result %}
+  <section class="stack-gap" aria-labelledby="h-result" style="margin-top: 24px">
+    <div>
+      <h2 id="h-result">{{ result.name }}</h2>
+      <p class="lede">{{ result.barangay }}</p>
+    </div>
+    {% if not result.payable %}
+    <div class="alert alert-info">{{ ui.icon('info') }}<p>Your record is not on the payout list right now. Please visit your barangay office or the MSWDO to ask why.</p></div>
+    {% endif %}
+    {% if result.rows %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th scope="col">Period</th><th scope="col">Payout date</th><th scope="col" class="num">Amount</th><th scope="col">Your claim</th></tr></thead>
+        <tbody>
+        {% for row in result.rows %}
+        <tr>
+          <td>{{ row.period_label }}</td>
+          <td>{{ row.payout_date|fdate }}</td>
+          <td class="num">{{ row.amount_centavos|peso }}</td>
+          <td>
+            {% if row.carried %}{{ ui.badge('success', 'Paid on ' ~ (row.claim_date|fdate) ~ ' with a later payout', 'circle-check') }}
+            {% elif row.claim_date %}{{ ui.badge('success', 'Claimed on ' ~ (row.claim_date|fdate), 'circle-check') }}
+            {% elif not result.payable %}{{ ui.badge('muted', 'Not on payout list', 'circle-x') }}
+            {% elif row.status == 'Completed' %}{{ ui.badge('warn', 'Not claimed. Ask your barangay office', 'clock') }}
+            {% else %}{{ ui.badge('warn', 'Not yet claimed', 'clock') }}{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p>No payout schedules have been set for your barangay yet.</p>
+    {% endif %}
+    <p class="help">This page only shows what staff have recorded. It cannot change your claim. If something looks wrong, tell your barangay office.</p>
+  </section>
+  {% endif %}
+  <p class="notice">{{ ui.icon('info', 16) }}Your full name and other details are hidden on this page to protect your privacy.</p>
+  <a class="btn btn-secondary btn-block link-row-btn" href="{{ url_for('auth.login') }}">Sign in with an account</a>
+  </div>
+</div>
+{% endblock %}

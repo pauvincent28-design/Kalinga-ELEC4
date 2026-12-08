@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Pipeline{% endblock %}
+{% block content %}
+<div class="page-header"><div>
+  <h1>Processing pipeline</h1>
+  <p class="lede">Beneficiary files go through six stages, one after another. Rows that fail a stage are set aside with the reason, and the rest move on.</p>
+</div></div>
+
+<section class="card" aria-labelledby="h-diagram">
+  <h2 id="h-diagram">Pipeline diagram</h2>
+  <div class="table-wrap"><pre class="mermaid" aria-label="Flowchart of the six pipeline stages">
+flowchart LR
+  A["Acquire<br>CSV or JSON file"] --> B["Validate"]
+  B -->|valid| C["Clean"]
+  B -->|invalid| X["Rejected rows log"]
+  C -->|duplicate| X
+  C --> D["Process<br>barangay, age, eligibility"]
+  D -->|unknown barangay| X
+  D --> E[("Store<br>SQLite")]
+  E -->|already registered| X
+  E --> F["Report<br>JSON and CSV files"]
+  F --> G["REST API and this page"]
+  </pre></div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th scope="col">Stage</th><th scope="col">What it does</th><th scope="col">Input</th><th scope="col">Output</th></tr></thead>
+    <tbody>{% for name, what, inp, out in stage_info %}<tr><th scope="row">{{ name }}</th><td>{{ what }}</td><td>{{ inp }}</td><td>{{ out }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+
+<section class="card" aria-labelledby="h-last">
+  <h2 id="h-last">Last run</h2>
+  {% if last %}
+  <p class="lede">{{ last.source }}, started {{ last.started_at|ftime }} by {{ last.triggered_by or 'unknown' }}. {{ ui.badge('success' if last.status == 'done' else 'danger', last.status|capitalize, 'circle-check' if last.status == 'done' else 'circle-x') }}
+    {{ last.records_in }} rows read, {{ last.records_out }} stored, {{ last.rejected }} rejected, {{ last.seconds }} s.</p>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th scope="col">Stage</th><th scope="col">Status</th><th scope="col" class="num">In</th><th scope="col" class="num">Out</th><th scope="col" class="num">Rejected</th><th scope="col" class="num">Seconds</th><th scope="col">Message</th></tr></thead>
+    <tbody>{% for st in last.stages %}
+    <tr><th scope="row">{{ st.name }}</th><td>{{ ui.badge('success' if st.status == 'done' else 'danger', st.status, 'circle-check' if st.status == 'done' else 'circle-x') }}</td>
+      <td class="num">{{ st.records_in }}</td><td class="num">{{ st.records_out }}</td><td class="num">{{ st.rejected }}</td><td class="num">{{ st.seconds }}</td><td>{{ st.message }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% if last.warnings %}<div class="alert alert-info">{{ ui.icon('info') }}<p>{{ last.warnings|join(' ') }}</p></div>{% endif %}
+  {% if last.rejected_rows %}
+  <h3>Rejected rows</h3>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th scope="col" class="num">File line</th><th scope="col">Stage</th><th scope="col">Reason</th></tr></thead>
+    <tbody>{% for r in last.rejected_rows %}<tr><td class="num">{{ r.row }}</td><td>{{ r.stage }}</td><td>{{ r.error }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+  {% else %}{% call ui.empty_state('workflow', 'The pipeline has not run yet') %}Run it below, or with python -m pipeline.run.{% endcall %}{% endif %}
+</section>
+
+{% if current_user.is_admin %}
+<section class="card" aria-labelledby="h-run">
+  <h2 id="h-run">Run the pipeline</h2>
+  <form class="form" method="post" enctype="multipart/form-data">
+    {{ ui.csrf() }}
+    <div class="form-grid">
+      {{ ui.select_field('File in data/raw', 'source', files|zip(files)|list, '', blank='Choose a file', help='Running the same file twice rejects every row as already registered.') }}
+      <div class="field"><label for="f-file">Or upload a file <span class="optional">(optional)</span></label>
+        <input class="input" id="f-file" type="file" name="file" accept=".csv,.json"><p class="help">CSV or JSON, up to 2 MB. Columns are listed in the README.</p></div>
+    </div>
+    <div class="form-actions"><button class="btn btn-primary" type="submit">{{ ui.icon('play') }}Run pipeline</button></div>
+  </form>
+</section>
+{% endif %}
+
+{% if runs|length > 1 %}
+<section class="card flush" aria-labelledby="h-hist"><h2 id="h-hist" class="pad">Recent runs</h2>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th scope="col">When</th><th scope="col">File</th><th scope="col">Status</th><th scope="col" class="num">Read</th><th scope="col" class="num">Stored</th><th scope="col" class="num">Rejected</th></tr></thead>
+    <tbody>{% for r in runs %}<tr><td>{{ r.started_at|ftime }}</td><td>{{ r.source }}</td><td>{{ r.status }}</td><td class="num">{{ r.records_in }}</td><td class="num">{{ r.records_out }}</td><td class="num">{{ r.rejected }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({ startOnLoad: true, theme: "base", themeVariables: {
+    primaryColor: "#e7eef6", primaryTextColor: "#111111", primaryBorderColor: "#003b7a",
+    lineColor: "#003b7a", tertiaryColor: "#fff3cc" } });
+</script>
+{% endblock %}

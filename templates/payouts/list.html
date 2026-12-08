@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Payout schedules{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Payout schedules</h1>
+    <p class="lede">{{ schedules|length }} schedule{{ '' if schedules|length == 1 else 's' }}{% if not current_user.is_admin %} for {{ current_user.barangay_name }}{% endif %}.</p>
+  </div>
+  {% if current_user.is_admin %}
+  <div class="actions"><a class="btn btn-primary" href="{{ url_for('payouts.new') }}">{{ ui.icon('plus') }}New schedule</a></div>
+  {% endif %}
+</div>
+
+<form class="card filters" method="get" aria-label="Filter schedules">
+  {% if barangays %}
+  {{ ui.select_field('Barangay', 'barangay', barangays|map(attribute='id')|zip(barangays|map(attribute='name'))|list, barangay_id or '', blank='All barangays', required=True) }}
+  {% endif %}
+  {{ ui.select_field('Status', 'status', statuses|zip(statuses)|list, status, blank='Any status', required=True) }}
+  <div class="filter-actions">
+    <button class="btn btn-primary" type="submit">{{ ui.icon('search') }}Apply filters</button>
+    {% if status or (barangays and barangay_id) %}<a class="btn btn-secondary" href="{{ url_for('payouts.index') }}">Clear</a>{% endif %}
+  </div>
+</form>
+
+<section class="card flush" aria-label="Payout schedule list">
+  {% if schedules %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr>
+        <th scope="col">Period</th><th scope="col">Barangay</th><th scope="col">Payout date</th>
+        <th scope="col" class="num">Amount each</th><th scope="col">Status</th><th scope="col">Claimed</th>
+      </tr></thead>
+      <tbody>
+      {% for s in schedules %}
+      <tr>
+        <td><a href="{{ url_for('payouts.detail', schedule_id=s.id) }}">{{ s.period_label }}</a></td>
+        <td>{{ s.barangay_name }}</td>
+        <td>{{ s.payout_date|fdate }}</td>
+        <td class="num">{{ s.amount_centavos|peso }}</td>
+        <td>{{ ui.schedule_badge(s.status) }}</td>
+        <td class="progress-cell">{{ s.claimed_count }} of {{ s.expected_count }}{{ ui.meter(s.progress_pct, s.progress_pct ~ ' percent claimed') }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  {% call ui.empty_state('calendar', 'No payout schedules found') %}{% if current_user.is_admin %}Create a schedule to set a payout date and amount for a barangay.{% else %}Schedules for your barangay appear here once staff create them.{% endif %}{% endcall %}
+  {% endif %}
+</section>
+{% endblock %}

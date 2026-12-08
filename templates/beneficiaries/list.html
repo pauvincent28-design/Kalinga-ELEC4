@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Beneficiaries{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Beneficiaries</h1>
+    <p class="lede">{{ result.total }} record{{ '' if result.total == 1 else 's' }} found{% if not current_user.is_admin %} in {{ current_user.barangay_name }}{% endif %}.</p>
+  </div>
+  {% if current_user.is_admin %}
+  <div class="actions"><a class="btn btn-primary" href="{{ url_for('beneficiaries.new') }}">{{ ui.icon('plus') }}Register beneficiary</a></div>
+  {% endif %}
+</div>
+
+<form class="card filters" method="get" role="search" aria-label="Filter beneficiaries">
+  <div class="field grow">
+    <label for="f-q">Search by number or name</label>
+    <input class="input" id="f-q" type="search" name="q" value="{{ filters.q }}" placeholder="For example SC-2026-0001 or Santos">
+  </div>
+  {% if barangays %}
+  {{ ui.select_field('Barangay', 'barangay', barangays|map(attribute='id')|zip(barangays|map(attribute='name'))|list, filters.barangay_id or '', blank='All barangays', required=True) }}
+  {% endif %}
+  {{ ui.select_field('Eligibility', 'eligibility', [('eligible', 'Eligible'), ('ineligible', 'Ineligible')], filters.eligibility, blank='Any', required=True) }}
+  {{ ui.select_field('Record status', 'status', [('active', 'Active'), ('inactive', 'Inactive')], filters.status, blank='Any', required=True) }}
+  <div class="filter-actions">
+    <button class="btn btn-primary" type="submit">{{ ui.icon('search') }}Apply filters</button>
+    {% if query_args %}<a class="btn btn-secondary" href="{{ url_for('beneficiaries.index') }}">Clear</a>{% endif %}
+  </div>
+</form>
+
+<section class="card flush" aria-label="Beneficiary list">
+  {% if result['items'] %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr>
+        <th scope="col">Number</th><th scope="col">Name</th>
+        {% if current_user.is_admin %}<th scope="col">Barangay</th>{% endif %}
+        <th scope="col" class="num">Age</th><th scope="col">Eligibility</th><th scope="col">Record</th>
+        {% if current_user.is_admin %}<th scope="col"><span class="sr-only">Actions</span></th>{% endif %}
+      </tr></thead>
+      <tbody>
+      {% for b in result['items'] %}
+      <tr>
+        <td class="mono">{{ b.beneficiary_no }}</td>
+        <td><a href="{{ url_for('beneficiaries.detail', beneficiary_id=b.id) }}">{{ b.full_name }}</a></td>
+        {% if current_user.is_admin %}<td>{{ b.barangay_name }}</td>{% endif %}
+        <td class="num">{{ b.age }}</td>
+        <td>{{ ui.eligibility_badge(b.is_eligible) }}</td>
+        <td>{{ ui.active_badge(b.is_active) }}</td>
+        {% if current_user.is_admin %}
+        <td class="row-actions"><a class="btn btn-secondary" href="{{ url_for('beneficiaries.edit', beneficiary_id=b.id) }}">{{ ui.icon('pencil', 18) }}Edit<span class="sr-only"> {{ b.full_name }}</span></a></td>
+        {% endif %}
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ ui.pagination(result.page, result.pages, 'beneficiaries.index', query_args) }}
+  {% elif query_args %}
+  {% call ui.empty_state('search', 'No beneficiaries match') %}Try a different name or number, or clear the filters.{% endcall %}
+  {% else %}
+  {% call ui.empty_state('users', 'No beneficiaries yet') %}{% if current_user.is_admin %}Register the first senior citizen to begin.{% else %}Records for your barangay appear here once staff register them.{% endif %}{% endcall %}
+  {% endif %}
+</section>
+{% endblock %}

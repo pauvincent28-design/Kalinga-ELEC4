@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Remove claim{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('payouts.detail', schedule_id=c.payout_schedule_id) }}">{{ ui.icon('arrow-left', 18) }}Back to schedule</a>
+<div class="page-header"><div>
+  <h1>Remove this claim?</h1>
+  <p class="lede">Use this only to correct a claim that was recorded by mistake.</p>
+</div></div>
+<form class="card form" method="post">
+  {{ ui.csrf() }}
+  <dl class="details">
+    <div><dt>Beneficiary</dt><dd>{{ c.beneficiary_name }}</dd></div>
+    <div><dt>Payout period</dt><dd>{{ c.period_label }}</dd></div>
+    <div><dt>Claim date</dt><dd>{{ c.claim_date|fdate }}</dd></div>
+    <div><dt>Amount</dt><dd>{{ c.amount_centavos|peso }}</dd></div>
+    {% if c.carried_centavos %}<div><dt>Carried over</dt><dd>{{ c.carried_centavos|peso }} from {{ c.carried_periods }}</dd></div>{% endif %}
+  </dl>
+  <div class="alert alert-error">{{ ui.icon('circle-alert') }}<p>The beneficiary will show as not yet claimed{% if c.carried_centavos %}, and so will the carried over periods{% endif %}. The removal is saved in the audit log.</p></div>
+  <div class="form-actions">
+    <button class="btn btn-danger" type="submit">{{ ui.icon('trash') }}Remove claim</button>
+    <a class="btn btn-secondary" href="{{ url_for('payouts.detail', schedule_id=c.payout_schedule_id) }}">Keep claim</a>
+  </div>
+</form>
+{% endblock %}

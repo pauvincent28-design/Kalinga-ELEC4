@@ -1,0 +1,63 @@
+{% extends "auth_base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Sign in{% endblock %}
+{% block body_class %}login-page{% endblock %}
+{% block auth_wrap_class %}login-wrap{% endblock %}
+{% block content %}
+<div class="login-layout">
+  <section class="login-carousel" aria-label="KALINGA image carousel">
+    <p class="login-brand"><img src="{{ url_for('static', filename='images/kalinga-logo.png') }}" alt="">KALINGA</p>
+    <div class="carousel-viewport" aria-live="polite">
+      <div class="carousel-slide is-active" role="group" aria-roledescription="slide" aria-label="Slide 1 of 3" aria-hidden="false">
+        <img src="{{ url_for('static', filename='images/shutterstock_2313618561.jpg') }}" alt="An older woman with family members">
+        <div class="carousel-caption">
+          <h2>Together, supporting every generation</h2>
+          <p>KALINGA helps keep senior citizens' pension records and payouts organized.</p>
+        </div>
+      </div>
+      <div class="carousel-slide" role="group" aria-roledescription="slide" aria-label="Slide 2 of 3" aria-hidden="true">
+        <img src="{{ url_for('static', filename='images/100yearsoldget100thousand.jpg') }}" alt="An older woman sharing a moment with a younger woman">
+        <div class="carousel-caption">
+          <h2>Support that reaches our seniors</h2>
+          <p>Clear records help communities follow each scheduled pension payout.</p>
+        </div>
+      </div>
+      <div class="carousel-slide" role="group" aria-roledescription="slide" aria-label="Slide 3 of 3" aria-hidden="true">
+        <img src="{{ url_for('static', filename='images/senior-citizen-benefits-1200x800-1.jpg') }}" alt="Close-up of an older person's hands">
+        <div class="carousel-caption">
+          <h2>Dignity in every detail</h2>
+          <p>Track beneficiary records and claims with care and accountability.</p>
+        </div>
+      </div>
+    </div>
+    <div class="carousel-controls">
+      <div class="carousel-indicators" role="group" aria-label="Choose an image">
+        <button type="button" data-carousel-index="0" aria-label="Show image 1" aria-pressed="true"></button>
+        <button type="button" data-carousel-index="1" aria-label="Show image 2" aria-pressed="false"></button>
+        <button type="button" data-carousel-index="2" aria-label="Show image 3" aria-pressed="false"></button>
+      </div>
+    </div>
+  </section>
+  <section class="login-panel" aria-labelledby="login-title">
+    <div class="login-content">
+      <h1 id="login-title">Welcome Back!</h1>
+      <p class="login-tagline"><em>Dangal at Kalinga para sa Nakatatanda.</em></p>
+      {% if error %}
+      <div class="alert alert-error" role="alert">{{ ui.icon('circle-alert') }}<p>{{ error }}</p></div>
+      {% endif %}
+      <form method="post" novalidate>
+        {{ ui.csrf() }}
+        {{ ui.field('Username', 'username', username, required=True, autocomplete='username', autofocus=True) }}
+        {{ ui.field('Password', 'password', '', type='password', required=True, autocomplete='current-password') }}
+        <button class="btn btn-primary btn-block login-submit" type="submit">Sign in</button>
+      </form>
+      <a class="btn btn-secondary btn-block login-lookup" href="{{ url_for('lookup.check') }}">{{ ui.icon('search') }}Senior citizen? Check your payout status</a>
+      <p class="notice">{{ ui.icon('info', 16) }}For authorized users only. These records contain personal information.</p>
+    </div>
+    <nav class="login-footer-links" aria-label="Project links">
+      <a href="{{ url_for('pages.architecture') }}">Architecture</a>
+      <a href="{{ url_for('pages.compare') }}">AI slop vs engineered</a>
+    </nav>
+  </section>
+</div>
+{% endblock %}

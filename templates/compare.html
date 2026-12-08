@@ -1,0 +1,53 @@
+{% extends "auth_base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}AI slop vs engineered{% endblock %}
+{% block auth_wrap_class %}compare-wrap{% endblock %}
+{% block content %}
+<div class="compare-page">
+<a class="compare-back" href="{{ url_for('auth.login') }}">{{ ui.icon('arrow-left') }}Back to sign in</a>
+<div class="page-header"><div>
+  <h1>AI slop vs engineered</h1>
+  <p class="lede">Compare the first AI draft with the reviewed and engineered version across the dashboard and sign-in page.</p>
+</div></div>
+
+<section class="card" aria-labelledby="h-dashboard-shots">
+  <h2 id="h-dashboard-shots">Dashboard</h2>
+  <div class="form-grid compare-shots">
+    {% for label, file in [('Before: AI slop — desktop', 'before-dashboard.png'), ('After: engineered — desktop', 'after-dashboard.png'), ('Before: AI slop — phone', 'before-phone.png'), ('After: engineered — phone', 'after-phone.png')] %}
+    <figure class="shot"><div class="shot-box"><img src="{{ url_for('static', filename='compare/' ~ file) }}" alt="{{ label }}" onerror="this.replaceWith(Object.assign(document.createElement('p'), {textContent: 'Add static/compare/{{ file }}'}))"></div><figcaption>{{ label }}</figcaption></figure>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="card" aria-labelledby="h-login-shots">
+  <h2 id="h-login-shots">Sign-in page</h2>
+  <div class="form-grid compare-shots">
+    {% for label, file in [('Before: AI slop — desktop', 'before-login.png'), ('After: engineered — desktop', 'after-login.png'), ('Before: AI slop — phone', 'before-phone-login.png'), ('After: engineered — phone', 'after-phone-login.png')] %}
+    <figure class="shot"><div class="shot-box"><img src="{{ url_for('static', filename='compare/' ~ file) }}" alt="{{ label }}" onerror="this.replaceWith(Object.assign(document.createElement('p'), {textContent: 'Add static/compare/{{ file }}'}))"></div><figcaption>{{ label }}</figcaption></figure>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="card flush" aria-labelledby="h-table">
+  <h2 id="h-table" class="pad">Comparison table</h2>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th scope="col">Area</th><th scope="col">First AI draft</th><th scope="col">Engineered version (this system)</th></tr></thead>
+    <tbody>
+    {% for area, first_draft, engineered in [
+      ('Code structure', 'The AI put most of the code in a few files.', 'Models, routes, services and a pipeline package are separate modules.'),
+      ('Readability', 'The AI repeated some code and left parts hard to follow.', 'Small functions with docstrings. Each pipeline stage is one class.'),
+      ('Validation', 'The AI made forms that do not check all the information before saving.', 'Server-side checks in the models for every form and API call.'),
+      ('Error handling', 'The AI gave unclear feedback when something went wrong.', 'Custom exceptions, friendly messages, and a JSON error format for /api.'),
+      ('Security', 'The AI left out some protections for accounts and user data.', 'Hashed passwords, CSRF tokens, role checks, parameterized SQL, login audit.'),
+      ('Accessibility', 'The AI added form labels but missed some keyboard and screen-reader support.', 'Visible labels, error summaries, skip link, focus outlines, icon plus text badges.'),
+      ('Responsiveness', 'The AI dashboard gets cut off on a phone, though the sign-in page fits.', 'Mobile menu, scrolling tables, print styles for reports.'),
+      ('Performance', 'The AI did not optimize loading totals or outside data.', 'Counts worked out in SQL. External API answers are cached.'),
+      ('Tests', 'The AI did not cover enough cases, especially errors and permissions.', 'unittest suite covering models, pipeline stages, API and mocked external APIs.'),
+      ('Documentation', 'The AI left out clear notes about how the app works.', 'README, architecture page, pipeline diagram, endpoint table.')] %}
+    <tr><th scope="row">{{ area }}</th><td>{{ first_draft }}</td><td>{{ engineered }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+</div>
+{% endblock %}

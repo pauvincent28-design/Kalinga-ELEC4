@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Barangays{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1>Barangays</h1><p class="lede">Barangays group beneficiaries and payout schedules.</p></div>
+  <div class="actions"><a class="btn btn-secondary" href="{{ url_for('barangays.import_psgc') }}">{{ ui.icon('map-pin') }}Import from PSGC</a>
+    <a class="btn btn-primary" href="{{ url_for('barangays.new') }}">{{ ui.icon('plus') }}Add barangay</a></div>
+</div>
+<section class="card flush">
+  {% if barangays %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th scope="col">Barangay</th><th scope="col">Municipality</th><th scope="col">Province</th><th scope="col" class="num">Beneficiaries</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>
+    {% for br in barangays %}
+    <tr><td>{{ br.name }}</td><td>{{ br.municipality or 'Not set' }}</td><td>{{ br.province or 'Not set' }}</td><td class="num">{{ br.beneficiary_count }}</td>
+      <td class="row-actions"><a class="btn btn-secondary" href="{{ url_for('barangays.edit', barangay_id=br.id) }}">{{ ui.icon('pencil', 18) }}Edit<span class="sr-only"> {{ br.name }}</span></a>
+        <a class="btn btn-secondary" href="{{ url_for('barangays.delete', barangay_id=br.id) }}">{{ ui.icon('trash', 18) }}Delete<span class="sr-only"> {{ br.name }}</span></a></td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  {% call ui.empty_state('map-pin', 'No barangays yet') %}Add a barangay before registering beneficiaries.{% endcall %}
+  {% endif %}
+</section>
+{% endblock %}

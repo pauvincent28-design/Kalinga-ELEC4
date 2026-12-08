@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}{{ 'Edit schedule' if editing else 'New payout schedule' }}{% endblock %}
+{% block content %}
+{% set labels = {'barangay_id': 'Barangay', 'period_label': 'Payout period', 'payout_date': 'Payout date', 'monthly_rate': 'Monthly pension', 'months_covered': 'Months covered', 'status': 'Status'} %}
+{% set back = url_for('payouts.detail', schedule_id=s.id) if editing else url_for('payouts.index') %}
+<a class="back-link" href="{{ back }}">{{ ui.icon('arrow-left', 18) }}{{ 'Back to schedule' if editing else 'Payout schedules' }}</a>
+<div class="page-header"><div>
+  <h1>{{ 'Edit schedule' if editing else 'New payout schedule' }}</h1>
+  <p class="lede">The schedule covers every eligible, active beneficiary in the chosen barangay. The amount each person receives is the monthly pension multiplied by the months covered.</p>
+</div></div>
+
+{{ ui.error_summary(errors, labels) }}
+<form class="card form" method="post" novalidate>
+  {{ ui.csrf() }}
+  <div class="form-grid">
+    {{ ui.select_field('Barangay', 'barangay_id', barangays|map(attribute='id')|zip(barangays|map(attribute='name'))|list, form.get('barangay_id'), errors.get('barangay_id'), required=True, blank='Choose a barangay') }}
+    {{ ui.field('Payout period', 'period_label', form.get('period_label'), errors.get('period_label'), required=True, maxlength=60, help='For example 2026 Q4 or December 2026.') }}
+    {{ ui.field('Payout date', 'payout_date', form.get('payout_date'), errors.get('payout_date'), type='date', required=True) }}
+    {{ ui.select_field('Months covered', 'months_covered', month_options, form.get('months_covered', '3'), errors.get('months_covered'), required=True, help='The program allows monthly, every 2 months, quarterly or every 6 months.') }}
+    {{ ui.field('Monthly pension (PHP)', 'monthly_rate', form.get('monthly_rate'), errors.get('monthly_rate'), inputmode='decimal', required=True, help='The law sets at least 1,000.00 per month. Check the current rate with your DSWD office.') }}
+    {{ ui.select_field('Status', 'status', statuses|zip(statuses)|list, form.get('status', 'Scheduled'), errors.get('status'), required=True) }}
+  </div>
+  <p class="amount-preview" id="amount-preview" aria-live="polite">Amount per beneficiary is the monthly pension multiplied by the months covered.</p>
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">{{ 'Save changes' if editing else 'Create schedule' }}</button>
+    <a class="btn btn-secondary" href="{{ back }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

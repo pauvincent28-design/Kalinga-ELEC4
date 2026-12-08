@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<div class="page-header"><div>
+  <h1>Audit log</h1>
+  <p class="lede">A record of who changed what, newest first. Entries cannot be edited or deleted in the app. Times are in UTC. Personal details are not copied into the log.</p>
+</div></div>
+
+<form class="card filters" method="get" aria-label="Filter the audit log">
+  {{ ui.select_field('Show', 'entity', entities, entity, required=True) }}
+  <div class="filter-actions"><button class="btn btn-primary" type="submit">{{ ui.icon('search') }}Apply filter</button></div>
+</form>
+
+<section class="card flush" aria-label="Audit entries">
+  {% if result['items'] %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Action</th><th scope="col">Details</th></tr></thead>
+    <tbody>
+    {% for e in result['items'] %}
+    <tr><td>{{ e.at|ftime }}</td><td>{{ e.username or 'Unknown' }}</td><td>{{ e.action|replace('_', ' ') }}<br><span class="help">{{ e.entity|replace('_', ' ') }}{% if e.entity_id %} #{{ e.entity_id }}{% endif %}</span></td><td>{{ e.details }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {{ ui.pagination(result.page, result.pages, 'audit.index', query_args) }}
+  {% else %}
+  {% call ui.empty_state('history', 'No activity yet') %}Changes appear here as staff work.{% endcall %}
+  {% endif %}
+</section>
+{% endblock %}

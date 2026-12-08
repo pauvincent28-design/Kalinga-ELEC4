@@ -1,0 +1,35 @@
+# Render Blueprint for a FREE demo site.
+# The free plan has no persistent disk, so the SQLite file is erased whenever the
+# service restarts or sleeps. LOAD_DEMO_DATA=1 recreates the fictional sample data
+# on every start, which is fine for a demo and wrong for real records.
+# For data that must survive, use render.paid.yaml instead.
+services:
+  - type: web
+    name: pension-payout-tracker
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    # One worker, because SQLite allows only one writer at a time.
+    startCommand: gunicorn --workers 1 --threads 4 --bind 0.0.0.0:$PORT "app:create_app()"
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.3
+      - key: SECRET_KEY
+        generateValue: true
+      - key: TRUST_PROXY
+        value: "1"
+      - key: SESSION_COOKIE_SECURE
+        value: "1"
+      - key: LOAD_DEMO_DATA
+        value: "1"
+      # Render asks you to type these when you create the Blueprint.
+      - key: BOOTSTRAP_ADMIN_PASSWORD
+        sync: false
+      - key: BOOTSTRAP_BARANGAY_PASSWORD
+        sync: false
+      - key: BOOTSTRAP_SENIOR_PASSWORD
+        sync: false
+      # Optional. Add a Resend key to switch on email notices.
+      - key: RESEND_API_KEY
+        sync: false

@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Record claim{% endblock %}
+{% block content %}
+{% set labels = {'claim_date': 'Claim date', 'claimed_by': 'Claimed by', 'representative_name': 'Name of claimant', 'representative_relationship': 'Relationship', 'id_presented': 'ID shown', 'documents_seen': 'Documents', 'confirm': 'Confirmation'} %}
+<a class="back-link" href="{{ back }}">{{ ui.icon('arrow-left', 18) }}Back to {{ s.period_label }}</a>
+<div class="page-header"><div>
+  <h1>Record claim</h1>
+  <p class="lede">{{ b.first_name }} {{ b.last_name }}, <span class="mono">{{ b.beneficiary_no }}</span></p>
+  {% if b.is_deceased %}<p class="badges">{{ ui.badge('muted', 'Deceased on ' ~ (b.removal_date|fdate), 'circle-x') }}</p>{% endif %}
+</div></div>
+
+<section class="card" aria-labelledby="h-d">
+  <h2 id="h-d">Amount to hand over</h2>
+  <table class="table amount-table">
+    <tbody>
+      <tr><th scope="row">{{ s.period_label }} ({{ s.months_label }} at {{ s.monthly_rate_centavos|peso }})</th><td class="num">{{ s.amount_centavos|peso }}</td></tr>
+      {% for a in arrears %}
+      <tr><th scope="row">Carried over from {{ a.period_label }}, not claimed</th><td class="num">{{ a.amount_centavos|peso }}</td></tr>
+      {% endfor %}
+      <tr class="total"><th scope="row">Total</th><td class="num">{{ total|peso }}</td></tr>
+    </tbody>
+  </table>
+  <dl class="details">
+    <div><dt>Payout</dt><dd>{{ s.period_label }}, {{ s.barangay_name }}</dd></div>
+    <div><dt>Schedule status</dt><dd>{{ ui.schedule_badge(s.status) }}</dd></div>
+  </dl>
+</section>
+
+{% if existing %}
+<div class="alert alert-info">{{ ui.icon('info') }}<p>A claim was already recorded on {{ existing.claim_date|fdate }} by {{ existing.recorded_by_name }}. A beneficiary can claim a schedule only once.</p></div>
+{% elif carried %}
+<div class="alert alert-info">{{ ui.icon('info') }}<p>This schedule was already paid on {{ carried.claim_date|fdate }}, together with the {{ carried.paid_with }} payout.</p></div>
+{% else %}
+{{ ui.error_summary(errors, labels) }}
+<form class="card form" method="post" novalidate>
+  {{ ui.csrf() }}<input type="hidden" name="next" value="{{ back }}">
+  <fieldset>
+    <legend>Who received the pension</legend>
+    <div class="form-grid">
+      {{ ui.select_field('Claimed by', 'claimed_by', claimants, form.get('claimed_by', 'self'), errors.get('claimed_by'), required=True) }}
+      {{ ui.select_field('ID shown', 'id_presented', id_types|zip(id_types)|list, form.get('id_presented', ''), errors.get('id_presented'), required=True, blank='Choose an ID', help='Record the type only. Do not type the ID number.') }}
+    </div>
+    <div class="form-grid rep-fields" data-rep-fields>
+      {{ ui.field('Name of claimant', 'representative_name', form.get('representative_name'), errors.get('representative_name'), maxlength=80, help='Required for a representative or next of kin.') }}
+      {{ ui.field('Relationship to the beneficiary', 'representative_relationship', form.get('representative_relationship'), errors.get('representative_relationship'), maxlength=60, help='For example spouse, daughter, caregiver.') }}
+      <div class="span-2">{{ ui.checkbox('The authorization form (for a representative) or the death certificate or barangay certification (for next of kin) was seen', 'documents_seen', form.get('documents_seen') == '1') }}
+        {% if errors.get('documents_seen') %}<p class="error-text" id="e-documents_seen">{{ ui.icon('circle-alert', 16) }}{{ errors.get('documents_seen') }}</p>{% endif %}</div>
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>Confirm the payout</legend>
+    {{ ui.field('Claim date', 'claim_date', form.get('claim_date'), errors.get('claim_date'), type='date', required=True, help='The day the pension was received. It cannot be a future date.') }}
+    <div class="field checkbox{% if errors.get('confirm') %} has-error{% endif %}">
+      <label class="check" for="f-confirm">
+        <input type="checkbox" id="f-confirm" name="confirm" value="1" {% if form.get('confirm') == '1' %}checked{% endif %} {% if errors.get('confirm') %}aria-invalid="true" aria-describedby="e-confirm"{% endif %}>
+        <span>I confirm that {{ total|peso }} was handed over, following the office's procedure.</span>
+      </label>
+      {% if errors.get('confirm') %}<p class="error-text" id="e-confirm">{{ ui.icon('circle-alert', 16) }}{{ errors.get('confirm') }}</p>{% endif %}
+    </div>
+  </fieldset>
+  <p class="help">This system only records the claim. It does not release or transfer any money.</p>
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">{{ ui.icon('banknote') }}Record claim</button>
+    <a class="btn btn-secondary" href="{{ back }}">Cancel</a>
+  </div>
+</form>
+{% endif %}
+{% endblock %}

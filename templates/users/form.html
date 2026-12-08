@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Add account{% endblock %}
+{% block content %}
+{% set labels = {'username': 'Username', 'full_name': 'Full name', 'role': 'Role', 'barangay_id': 'Barangay', 'password': 'Password', 'email': 'Email', 'beneficiary_no': 'Beneficiary number'} %}
+<a class="back-link" href="{{ url_for('users.index') }}">{{ ui.icon('arrow-left', 18) }}Accounts</a>
+<div class="page-header"><div><h1>Add account</h1><p class="lede">Barangay officials can only see records for their assigned barangay. Senior citizen accounts can only see their own record.</p></div></div>
+{{ ui.error_summary(errors, labels) }}
+<form class="card form" method="post" novalidate>
+  {{ ui.csrf() }}
+  <div class="form-grid">
+    {{ ui.field('Full name', 'full_name', form.get('full_name'), errors.get('full_name'), required=True, maxlength=80, autofocus=True) }}
+    {{ ui.field('Username', 'username', form.get('username'), errors.get('username'), required=True, maxlength=30, help='Letters, numbers, dots, dashes or underscores.') }}
+    {{ ui.select_field('Role', 'role', [('barangay', 'Barangay official'), ('admin', 'Admin or MSWDO staff'), ('beneficiary', 'Senior citizen beneficiary')], form.get('role', 'barangay'), errors.get('role'), required=True) }}
+    {{ ui.select_field('Assigned barangay', 'barangay_id', barangays|map(attribute='id')|zip(barangays|map(attribute='name'))|list, form.get('barangay_id'), errors.get('barangay_id'), blank='Not needed for admins', help='Required for barangay officials.') }}
+    {{ ui.field('Beneficiary number', 'beneficiary_no', form.get('beneficiary_no'), errors.get('beneficiary_no'), maxlength=20, help='Required for a senior citizen account. The account shows only that person\'s own record.') }}
+    {{ ui.field('Email', 'email', form.get('email'), errors.get('email'), type='email', autocomplete='off', help='Optional. Officials get payout notices here.') }}
+    {{ ui.field('Password', 'password', '', errors.get('password'), type='password', required=True, autocomplete='new-password', help='At least 8 characters.') }}
+    {{ ui.field('Confirm password', 'confirm_password', '', None, type='password', required=True, autocomplete='new-password') }}
+  </div>
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">Create account</button>
+    <a class="btn btn-secondary" href="{{ url_for('users.index') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,79 @@
+{% import "_macros.html" as ui %}
+{% macro nav_item(endpoint, label, icon_name, active) -%}
+<li><a class="nav-link" href="{{ url_for(endpoint) }}" {% if active %}aria-current="page"{% endif %}>{{ ui.icon(icon_name) }}<span>{{ label }}</span></a></li>
+{%- endmacro %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#003b7a">
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/kalinga-logo.png') }}">
+  <title>{% block title %}{% endblock %} | KALINGA</title>
+  <script>document.documentElement.classList.add('js');</script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to main content</a>
+{% set ep = request.endpoint or '' %}
+<div class="shell">
+  <nav class="sidebar no-print" id="sidebar" aria-label="Main">
+    <a class="sidebar-brand" href="{{ url_for('dashboard.index' if current_user.is_staff else 'my.index') }}">
+      <img src="{{ url_for('static', filename='images/kalinga-logo.png') }}" alt="">
+      <span class="brand-text"><span class="brand-title">KALINGA</span><span class="brand-sub">Senior Citizen Pension Payout Tracker</span></span>
+    </a>
+    <div class="sidebar-nav">
+    {% if not current_user.is_staff %}
+    <ul class="nav">{{ nav_item('my.index', 'My payouts', 'users', True) }}</ul>
+    {% else %}
+    <p class="nav-title">Records</p>
+    <ul class="nav">
+      {{ nav_item('dashboard.index', 'Dashboard', 'layout-dashboard', ep.startswith('dashboard.')) }}
+      {{ nav_item('beneficiaries.index', 'Beneficiaries', 'users', ep.startswith('beneficiaries.')) }}
+      {{ nav_item('payouts.index', 'Payout schedules', 'calendar', ep.startswith('payouts.')) }}
+      {{ nav_item('reports.index', 'Reports', 'file-text', ep.startswith('reports.')) }}
+    </ul>
+    <p class="nav-title">System</p>
+    <ul class="nav">
+      {{ nav_item('pages.pipeline_page', 'Pipeline', 'workflow', ep == 'pages.pipeline_page') }}
+      {% if current_user.is_admin %}
+      {{ nav_item('barangays.index', 'Barangays', 'map-pin', ep.startswith('barangays.')) }}
+      {{ nav_item('users.index', 'Accounts', 'shield', ep.startswith('users.')) }}
+      {{ nav_item('audit.index', 'Audit log', 'history', ep.startswith('audit.')) }}
+      {% endif %}
+    </ul>
+    {% endif %}
+    </div>
+    <div class="side-footer">
+      <p class="who"><strong>{{ current_user.full_name }}</strong>
+        <span>{{ current_user.role_label }}{% if current_user.barangay_name %}, {{ current_user.barangay_name }}{% endif %}</span></p>
+      <form method="post" action="{{ url_for('auth.logout') }}">{{ ui.csrf() }}
+        <button class="btn btn-side" type="submit">{{ ui.icon('log-out') }}Sign out</button></form>
+    </div>
+  </nav>
+  <div class="scrim no-print" id="scrim" hidden></div>
+
+  <main id="main" class="main" tabindex="-1">
+    <div class="mobile-menu-row no-print">
+      <button class="btn btn-secondary menu-btn" type="button" id="nav-toggle" aria-label="Open navigation menu" aria-expanded="false" aria-controls="sidebar">{{ ui.icon('menu') }}</button>
+      <a class="mobile-brand" href="{{ url_for('dashboard.index' if current_user.is_staff else 'my.index') }}">
+        <img src="{{ url_for('static', filename='images/kalinga-logo.png') }}" alt="">
+        <span>KALINGA</span>
+      </a>
+    </div>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+    <div class="alert alert-{{ category if category in ('error', 'info') else 'success' }} no-print" role="{{ 'alert' if category == 'error' else 'status' }}">
+      {{ ui.icon('circle-alert' if category == 'error' else ('info' if category == 'info' else 'circle-check')) }}<p>{{ message }}</p>
+    </div>
+    {% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+
+{% block scripts %}{% endblock %}
+</body>
+</html>

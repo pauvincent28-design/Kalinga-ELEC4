@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Import barangays{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('barangays.index') }}">{{ ui.icon('arrow-left', 18) }}Barangays</a>
+<div class="page-header"><div>
+  <h1>Import barangays from PSGC</h1>
+  <p class="lede">Choose a province, then a city or municipality, then pick the barangays to add. Names come from the Philippine Standard Geographic Code (PSA).</p>
+</div></div>
+{% if error %}<div class="alert alert-error" role="alert">{{ ui.icon('circle-alert') }}<p>{{ error }} You can still add barangays by hand.</p></div>{% endif %}
+<form class="card filters" method="get" aria-label="Choose a place">
+  {{ ui.select_field('Province', 'province', provinces|map(attribute='code')|zip(provinces|map(attribute='name'))|list, province, blank='Choose a province', required=True) }}
+  {% if municipalities %}{{ ui.select_field('City or municipality', 'municipality', municipalities|map(attribute='code')|zip(municipalities|map(attribute='name'))|list, municipality, blank='Choose one', required=True) }}{% endif %}
+  <div class="filter-actions"><button class="btn btn-primary" type="submit">{{ ui.icon('search') }}Load</button></div>
+</form>
+{% if barangays %}
+<form class="card form" method="post" action="{{ url_for('barangays.import_psgc', province=province, municipality=municipality) }}">
+  {{ ui.csrf() }}
+  <fieldset><legend>{{ barangays|length }} barangays found</legend>
+    <div class="check-list">
+      {% for name in barangays %}{{ ui.checkbox(name, 'name', False, value=name) }}{% endfor %}
+    </div>
+  </fieldset>
+  <div class="form-actions"><button class="btn btn-primary" type="submit">{{ ui.icon('plus') }}Add selected barangays</button></div>
+</form>
+{% endif %}
+{% endblock %}

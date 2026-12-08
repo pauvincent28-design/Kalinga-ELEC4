@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>System Architecture | KALINGA</title>
+<style>
+:root{--bg:#f5f5f5;--surface:#fff;--border:#d3d6da;--text:#111;--muted:#45494e;--heading:#111;--blue:#003b7a;--blue-tint:#e7eef6;--yellow:#ffb900;--red:#ce1126;
+--live-bg:#003b7a;--live-ink:#fff;--inactive-bg:#ffb900;--inactive-ink:#111;--sim-ink:#173b60;--plan-ink:#45494e;--link:#003b7a}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.55 "Segoe UI","Noto Sans",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);overflow-wrap:break-word}
+main{max-width:1080px;margin:0 auto;padding:24px clamp(16px,4vw,40px) 64px;display:grid;gap:20px}
+h1{font-size:clamp(1.5rem,1.1rem + 1.6vw,2rem);margin:0 0 8px;color:var(--heading)}
+h2{font-size:1.25rem;margin:0 0 12px;color:var(--heading)}h3{font-size:1rem;margin:0 0 6px;color:var(--heading)}
+a{color:var(--link)}.card{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:clamp(16px,3vw,24px);min-width:0}
+.lede{color:var(--muted);margin:0 0 12px}.legend{display:flex;flex-wrap:wrap;gap:10px 18px;margin:0;padding:0;list-style:none}
+.tag{display:inline-block;padding:2px 10px;border-radius:12px;font-size:.8125rem;font-weight:700;border:1px solid transparent}
+.live{background:var(--live-bg);color:var(--live-ink)}.inactive{background:var(--inactive-bg);color:var(--inactive-ink)}
+.sim{background:transparent;color:var(--sim-ink);border:2px dashed var(--blue)}.plan{background:transparent;color:var(--plan-ink);border-color:var(--border);border-style:solid}
+.layer{margin-bottom:14px}
+.layer h3{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline}
+.items{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+.item{border:1px solid var(--border);border-radius:6px;padding:10px;background:var(--surface);min-width:0}.item p{margin:4px 0 0;color:var(--muted);font-size:.9375rem}
+.link{text-align:center;color:var(--muted);font-weight:600;padding:2px 0 10px}
+.steps{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}.step{flex:1 1 150px;border:1px solid var(--border);border-radius:6px;padding:10px;background:var(--surface);min-width:0}
+.arrow{align-self:center;color:var(--muted)}ol{margin:0;padding-left:22px}li{margin-bottom:4px}
+.back{display:inline-flex;align-items:center;min-height:44px;padding:0;font-weight:600}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px;box-shadow:0 0 0 4px var(--yellow);border-radius:4px}
+@media (max-width:700px){.arrow{display:none}.link{padding-bottom:6px}}
+@media print{.back{display:none}body{background:#fff;color:#000}}
+</style>
+</head>
+<body>
+<main>
+<header class="card">
+  {% if in_app %}<a class="back" href="{{ url_for('dashboard.index') }}">Back to the system</a>{% endif %}
+  <h1>System Architecture</h1>
+  <p class="lede">KALINGA. A Flask and SQLite web system that helps staff and barangay officials keep beneficiary records, schedule pension payouts, record claims without duplicates, find unclaimed pensions and print payout reports. It records claims only and never moves money.</p>
+  <ul class="legend" aria-label="Status legend">
+    <li><span class="tag live">Live</span> built and running</li>
+    <li><span class="tag inactive">Inactive</span> set up but not switched on</li>
+    <li><span class="tag sim">Simulated</span> stands in for the real thing</li>
+    <li><span class="tag plan">Planned</span> not built yet</li>
+  </ul>
+</header>
+
+<section class="card" aria-labelledby="layers">
+  <h2 id="layers">Layers</h2>
+  <div class="layer"><h3>Users</h3><div class="items">
+    <div class="item"><strong>MSWDO staff (admin)</strong> <span class="tag live">Live</span><p>Manages beneficiaries, schedules, claims, accounts, pipeline.</p></div>
+    <div class="item"><strong>Barangay official</strong> <span class="tag live">Live</span><p>Read-only view of one barangay.</p></div>
+    <div class="item"><strong>Senior citizen</strong> <span class="tag live">Live</span><p>Own account (My payouts) and a public status page.</p></div>
+  </div></div>
+  <p class="link">HTTPS</p>
+  <div class="layer"><h3>Hosting and delivery</h3><div class="items">
+    <div class="item"><strong>Render web service</strong> <span class="tag plan">Planned</span><p>gunicorn serves the Flask app. Update this tag after you deploy.</p></div>
+    <div class="item"><strong>Local server</strong> <span class="tag live">Live</span><p>python app.py on localhost.</p></div>
+  </div></div>
+  <p class="link">HTML, CSS, JavaScript</p>
+  <div class="layer"><h3>Frontend</h3><div class="items">
+    <div class="item"><strong>Jinja2 templates</strong> <span class="tag live">Live</span><p>Server-rendered pages with shared macros.</p></div>
+    <div class="item"><strong>style.css and app.js</strong> <span class="tag live">Live</span><p>Navy and gold theme with light surfaces and black text, mobile menu, form helpers.</p></div>
+    <div class="item"><strong>Lucide icons, Mermaid</strong> <span class="tag live">Live</span><p>Inline SVG icons. Mermaid draws the pipeline from a CDN.</p></div>
+  </div></div>
+  <p class="link">HTTPS, forms and JSON</p>
+  <div class="layer"><h3>Backend (Flask)</h3><div class="items">
+    <div class="item"><strong>Web routes</strong> <span class="tag live">Live</span><p>Blueprints for auth, dashboard, beneficiaries, payouts, reports, barangays, accounts, audit, pipeline.</p></div>
+    <div class="item"><strong>REST API /api</strong> <span class="tag live">Live</span><p>JSON endpoints with one error format.</p></div>
+    <div class="item"><strong>Models and calculator</strong> <span class="tag live">Live</span><p>OOP classes, validation, carry-over and amount rules.</p></div>
+    <div class="item"><strong>Services</strong> <span class="tag live">Live</span><p>Holidays, PSGC and email clients with a small cache.</p></div>
+    <div class="item"><strong>Pipeline package</strong> <span class="tag live">Live</span><p>Six stages, run from the CLI or the Pipeline page.</p></div>
+  </div></div>
+  <p class="link">SQL queries (sqlite3)</p>
+  <div class="layer"><h3>Data</h3><div class="items">
+    <div class="item"><strong>SQLite tables</strong> <span class="tag live">Live</span><p>barangays, users, beneficiaries, payout_schedules, payout_claims, claim_carryovers, audit_log, pipeline_runs.</p></div>
+    <div class="item"><strong>Files</strong> <span class="tag live">Live</span><p>data/raw input, data/processed reports and logs.</p></div>
+  </div></div>
+  <p class="link">HTTPS · JSON</p>
+  <div class="layer"><h3>External APIs and payments</h3><div class="items">
+    <div class="item"><strong>Nager.Date</strong> <span class="tag live">Live</span><p>Warns when a payout date is a weekend or Philippine holiday. No key.</p></div>
+    <div class="item"><strong>PSGC (PSA data)</strong> <span class="tag live">Live</span><p>Imports barangay names. No key.</p></div>
+    <div class="item"><strong>Resend email</strong> <span class="tag inactive">Inactive</span><p>Payout notices to officials. Switches on when RESEND_API_KEY is set.</p></div>
+    <div class="item"><strong>Payments</strong> <span class="tag plan">Planned</span><p>Not needed. The system collects no money.</p></div>
+  </div></div>
+</section>
+
+<section class="card" aria-labelledby="deploy">
+  <h2 id="deploy">Build and deployment pipeline</h2>
+  <div class="steps">
+    <div class="step"><h3>Local development</h3><span class="tag live">Live</span><p>venv, unittest, python app.py</p></div><span class="arrow" aria-hidden="true">to</span>
+    <div class="step"><h3>GitHub</h3><span class="tag plan">Planned</span><p>Feature branches and pull requests</p></div><span class="arrow" aria-hidden="true">to</span>
+    <div class="step"><h3>Render build</h3><span class="tag plan">Planned</span><p>pip install -r requirements.txt</p></div><span class="arrow" aria-hidden="true">to</span>
+    <div class="step"><h3>Live URL</h3><span class="tag plan">Planned</span><p>gunicorn starts the app and seeds sample data</p></div>
+  </div>
+</section>
+
+<section class="card" aria-labelledby="pipe">
+  <h2 id="pipe">Processing pipeline</h2>
+  <div class="steps">
+    <div class="step"><h3>1 Acquire</h3><p>Read CSV or JSON</p></div><span class="arrow" aria-hidden="true">to</span>
+    <div class="step"><h3>2 Validate</h3><p>Reject bad rows</p></div><span class="arrow" aria-hidden="true">to</span>
+    <div class="step"><h3>3 Clean</h3><p>Trim, unify dates, drop duplicates</p></div><span class="arrow" aria-hidden="true">to</span>
+    <div class="step"><h3>4 Process</h3><p>Barangay, age, eligibility</p></div><span class="arrow" aria-hidden="true">to</span>
+    <div class="step"><h3>5 Store</h3><p>SQLite</p></div><span class="arrow" aria-hidden="true">to</span>
+    <div class="step"><h3>6 Report</h3><p>JSON, CSV, API, page</p></div>
+  </div>
+  <p class="lede" style="margin-top:12px">Rejected rows go to a log with the reason. A machine-learning stage is not used in this case study.</p>
+</section>
+
+<section class="card" aria-labelledby="flows">
+  <h2 id="flows">Key runtime flows</h2>
+  <h3>Recording a claim with carry-over</h3>
+  <ol>
+    <li>Staff open a payout schedule and choose Record claim for a beneficiary.</li>
+    <li>The server finds earlier completed schedules the person never claimed and adds them to the amount.</li>
+    <li>Staff choose who claimed (person, representative or next of kin), the ID type shown, the date, and confirm.</li>
+    <li>The models check the schedule status, barangay, eligibility, date and documents.</li>
+    <li>One database transaction saves the claim and its carry-over rows. A unique constraint blocks duplicates.</li>
+    <li>The action is written to the audit log and the roster counts update.</li>
+  </ol>
+  <h3 style="margin-top:14px">Importing beneficiaries through the pipeline</h3>
+  <ol>
+    <li>An admin uploads a CSV on the Pipeline page, or runs python -m pipeline.run.</li>
+    <li>The six stages run in order. Each logs records in, records out and rejected rows.</li>
+    <li>Valid new beneficiaries are saved. Rejected rows are listed with the reason.</li>
+    <li>The run is saved to pipeline_runs and shown on the page and at /api/pipeline/runs.</li>
+  </ol>
+  <h3 style="margin-top:14px">A senior citizen checks their status</h3>
+  <ol>
+    <li>The person opens /check and enters the beneficiary number and birth date.</li>
+    <li>The server limits attempts per IP address and looks up the record.</li>
+    <li>Only a shortened name, the barangay and the person's own claims are returned.</li>
+  </ol>
+</section>
+
+<section class="card" aria-labelledby="legend">
+  <h2 id="legend">Legend and what is not built yet</h2>
+  <p>Solid blue tags are built and running, yellow tags are set up but switched off, dashed blue tags are simulated, and grey outlined tags are planned.</p>
+  <p class="lede">Not built yet: SMS notices, QR code lookup, CSV or Excel export of reports, a server database such as Postgres, and a link to an official government database. Update the Hosting and GitHub tags after you deploy.</p>
+</section>
+</main>
+</body>
+</html>

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}My payouts{% endblock %}
+{% block content %}
+<div class="page-header"><div>
+  <h1>My payouts</h1>
+  <p class="lede">{{ b.first_name }} {{ b.last_name }}, <span class="mono">{{ b.beneficiary_no }}</span>, {{ b.barangay_name }}</p>
+  <p class="badges">{{ ui.eligibility_badge(b.is_eligible) }}{{ ui.active_badge(b.is_active) }}</p>
+</div></div>
+
+{% if not b.is_payable %}
+<div class="alert alert-info">{{ ui.icon('info') }}<p>Your record is not on the payout list right now. Please visit your barangay office or the MSWDO to ask why.</p></div>
+{% endif %}
+
+<section class="card flush" aria-labelledby="h-pay">
+  <h2 id="h-pay" class="pad">Payout schedules for my barangay</h2>
+  {% if rows %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th scope="col">Period</th><th scope="col">Payout date</th><th scope="col" class="num">Amount</th><th scope="col">My claim</th></tr></thead>
+    <tbody>
+    {% for row in rows %}
+    <tr><td>{{ row.period_label }}</td><td>{{ row.payout_date|fdate }}</td><td class="num">{{ row.amount_centavos|peso }}</td>
+      <td>{% if row.carried %}{{ ui.badge('success', 'Paid on ' ~ (row.claim_date|fdate) ~ ' with a later payout', 'circle-check') }}
+          {% elif row.claim_date %}{{ ui.badge('success', 'Claimed on ' ~ (row.claim_date|fdate), 'circle-check') }}
+          {% elif not b.is_payable %}{{ ui.badge('muted', 'Not on payout list', 'circle-x') }}
+          {% else %}{{ ui.badge('warn', 'Not yet claimed', 'clock') }}{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}{% call ui.empty_state('calendar', 'No payout schedules yet') %}Schedules for your barangay appear here.{% endcall %}{% endif %}
+</section>
+
+<section class="card" aria-labelledby="h-elig">
+  <h2 id="h-elig">My eligibility checklist</h2>
+  <ul class="checklist">
+    {% set items = [
+      (b.age is not none and b.age >= min_age, 'Age ' ~ min_age ~ ' or older'),
+      (b.is_indigent, 'Indigent'), (b.is_frail, 'Frail, sickly or with a disability'),
+      (b.has_no_pension, 'No pension or permanent source of income'),
+      (b.validated_on, 'Validated by staff')] %}
+    {% for ok, text in items %}<li class="{{ 'ok' if ok else 'missing' }}">{{ ui.icon('circle-check' if ok else 'circle-x') }}<span>{{ text }}<span class="sr-only">{{ '. Met.' if ok else '. Not met.' }}</span></span></li>{% endfor %}
+  </ul>
+  <p class="help">Only staff can change these. If something is wrong, tell your barangay office.</p>
+</section>
+{% endblock %}

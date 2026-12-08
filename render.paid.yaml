@@ -1,0 +1,31 @@
+# Render Blueprint with a persistent disk, so the SQLite file survives restarts.
+# Persistent disks need a paid instance type. Check Render's current pricing first.
+# To use it, rename this file to render.yaml.
+services:
+  - type: web
+    name: pension-payout-tracker
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn --workers 1 --threads 4 --bind 0.0.0.0:$PORT "app:create_app()"
+    healthCheckPath: /healthz
+    disk:
+      name: pension-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.3
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_PATH
+        value: /var/data/pension_tracker.db
+      - key: TRUST_PROXY
+        value: "1"
+      - key: SESSION_COOKIE_SECURE
+        value: "1"
+      # Creates the admin account on the first start only. No sample data.
+      - key: BOOTSTRAP_ADMIN_PASSWORD
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false

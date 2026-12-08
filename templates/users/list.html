@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Accounts{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1>Accounts</h1><p class="lede">Staff and barangay officials who can sign in. Beneficiaries do not need an account.</p></div>
+  <div class="actions"><a class="btn btn-primary" href="{{ url_for('users.new') }}">{{ ui.icon('plus') }}Add account</a></div>
+</div>
+<section class="card flush">
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th scope="col">Name</th><th scope="col">Username</th><th scope="col">Role</th><th scope="col">Barangay</th><th scope="col">Account</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>
+    {% for u in users %}
+    <tr>
+      <td>{{ u.full_name }}</td><td class="mono">{{ u.username }}</td><td>{{ u.role_label }}</td><td>{{ u.barangay_name or (u.beneficiary_no and ('Record ' ~ u.beneficiary_no)) or 'All barangays' }}</td>
+      <td>{% if u.is_active %}{{ ui.badge('success', 'On', 'circle-check') }}{% else %}{{ ui.badge('muted', 'Off', 'circle-x') }}{% endif %}</td>
+      <td class="row-actions">
+        <a class="btn btn-secondary" href="{{ url_for('users.reset_password', user_id=u.id) }}">{{ ui.icon('lock', 18) }}Reset password<span class="sr-only"> for {{ u.full_name }}</span></a>
+        {% if u.id != current_user.id %}
+        <form method="post" action="{{ url_for('users.set_active', user_id=u.id) }}">{{ ui.csrf() }}<input type="hidden" name="active" value="{{ 0 if u.is_active else 1 }}">
+          <button class="btn btn-secondary" type="submit">{{ 'Switch off' if u.is_active else 'Switch on' }}<span class="sr-only"> {{ u.full_name }}</span></button></form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endblock %}

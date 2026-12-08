@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}{{ 'Edit barangay' if editing else 'Add barangay' }}{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('barangays.index') }}">{{ ui.icon('arrow-left', 18) }}Barangays</a>
+<div class="page-header"><div><h1>{{ 'Edit barangay' if editing else 'Add barangay' }}</h1></div></div>
+{{ ui.error_summary(errors, {'name': 'Barangay name'}) }}
+<form class="card form" method="post" novalidate>
+  {{ ui.csrf() }}
+  <div class="form-grid">
+    {{ ui.field('Barangay name', 'name', form.get('name'), errors.get('name'), required=True, maxlength=80, autofocus=True) }}
+    {{ ui.field('Municipality', 'municipality', form.get('municipality'), errors.get('municipality'), maxlength=80) }}
+    {{ ui.field('Province', 'province', form.get('province'), errors.get('province'), maxlength=80) }}
+  </div>
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">{{ 'Save changes' if editing else 'Add barangay' }}</button>
+    <a class="btn btn-secondary" href="{{ url_for('barangays.index') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}
